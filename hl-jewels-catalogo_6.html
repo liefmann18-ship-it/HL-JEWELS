@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HL JEWELS · Catálogo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Outfit:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f3efe9;--ink:#1c1a2e;--soft:#6b6678;--card:#fffdf9;--line:#ded7cc;--gold:#a8741a;--plum:#2b1d3f;}
+@media (prefers-color-scheme:dark){:root{--bg:#15121f;--ink:#f1ece4;--soft:#a39db3;--card:#1f1b2d;--line:#3a3450;--gold:#e0b25a;--plum:#0e0b16;}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Outfit,system-ui,sans-serif}
+header{background:var(--plum);color:#f6efe2;padding:56px 20px 40px;text-align:center}
+header h1{font-family:Fraunces,Georgia,serif;font-weight:700;font-size:clamp(40px,9vw,76px);letter-spacing:.14em;margin:0}
+header p{margin:10px 0 0;color:#cdbfa6;font-size:17px}
+nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);display:flex;gap:8px;justify-content:center;padding:12px;flex-wrap:wrap}
+nav button{font:inherit;font-weight:500;padding:9px 20px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+nav button[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:#fff}
+nav button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+main{max-width:1200px;margin:0 auto;padding:24px 16px 60px}
+.count{color:var(--soft);margin:0 0 16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:6px;overflow:hidden;display:flex;flex-direction:column}
+.card img{width:100%;aspect-ratio:1/1;object-fit:cover;background:var(--line);display:block}
+.info{padding:14px}
+.name{font-family:Fraunces,Georgia,serif;font-size:16px;line-height:1.3;margin:0 0 10px;min-height:42px}
+.price{font-size:22px;font-weight:600;color:var(--gold)}
+.price small{font-size:13px;font-weight:400;color:var(--soft);margin-right:4px}
+.card img{cursor:zoom-in}
+.card .name{cursor:pointer}
+#modal{position:fixed;inset:0;background:rgba(14,11,22,.82);display:none;align-items:center;justify-content:center;padding:16px;z-index:20;overflow-y:auto}
+#modal.open{display:flex}
+.sheet{background:var(--card);border-radius:8px;max-width:880px;width:100%;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);overflow:hidden;position:relative;margin:auto}
+.sheet img{width:100%;height:100%;min-height:320px;object-fit:cover;background:var(--line);display:block}
+.detail{padding:28px 26px}
+.detail h2{font-family:Fraunces,Georgia,serif;font-size:24px;line-height:1.25;margin:0 0 6px}
+.tag{color:var(--soft);margin:0 0 16px}
+.big{font-size:32px;font-weight:600;color:var(--gold);margin:0 0 4px}
+.big small{font-size:14px;font-weight:400;color:var(--soft);margin-right:6px}
+.hint{font-size:13px;color:var(--soft);margin:0 0 18px}
+.detail ul{padding-left:18px;margin:0 0 22px;line-height:1.7}
+.cta{display:inline-block;background:var(--gold);color:#fff;text-decoration:none;font-weight:600;padding:12px 22px;border-radius:999px}
+.x{position:absolute;top:10px;right:10px;width:38px;height:38px;border-radius:50%;border:0;background:rgba(255,255,255,.92);color:#1c1a2e;font-size:22px;cursor:pointer}
+.x:focus-visible,.cta:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+@media(max-width:680px){.sheet{grid-template-columns:1fr}.sheet img{min-height:0;aspect-ratio:1/1}}
+.soldout{font-size:12px;color:var(--soft);margin-top:4px}
+footer{text-align:center;color:var(--soft);padding:0 20px 40px;font-size:14px}
+</style>
+</head>
+<body>
+<header><h1>HL JEWELS</h1><p>Joyería en acero inoxidable y rodio</p></header>
+<nav id="tabs" aria-label="Categorías"></nav>
+<main><p id="aviso" style="display:none;background:var(--card);border:1px solid var(--gold);border-radius:6px;padding:12px 14px;margin:0 0 16px">Las fotos no cargaron. Abre este catálogo desde el navegador (Chrome o Safari) con internet, no desde la vista previa de WhatsApp, Drive o el correo.</p><p class="count" id="count"></p><div class="grid" id="grid"></div></main>
+<footer>Precios en pesos colombianos (COP). Productos disponibles al momento de armar el catálogo.</footer>
+<div id="modal" role="dialog" aria-modal="true" aria-label="Detalle del producto"><div class="sheet"><button class="x" id="close" aria-label="Cerrar">×</button><img id="mimg" alt=""><div class="detail"><h2 id="mname"></h2><p class="tag" id="mtag"></p><p class="big" id="mprice"></p><p class="hint" id="mhint"></p><ul id="mlist"></ul><a class="cta" id="mcta" href="#" target="_blank" rel="noopener">Pedir por WhatsApp</a></div></div></div>
+<script>
+// Pon aquí tu número de WhatsApp con indicativo, sin signos (ejemplo: "573001234567"). Si lo dejas vacío, el botón se oculta.
+var WA="";
+var B="https://chechos.co/cdn/shop/files/";
+// [categoría, nombre, precio base, imagen, "desde"?]
+var D=[
+["Anillos","ANILLO ACERO INOXIDABLE",4500,"Imagen49.png?v=1758730677"],
+["Anillos","ANILLO ACERO INOXIDABLE TIPO GUCI",4500,"Imagen51.png?v=1758730835"],
+["Anillos","ANILLO RODIO PINTURA",7300,"Imagen67.png?v=1758737194"],
+["Anillos","ANILLO RODIO PINTURA",7300,"Imagen3_3a936f53-14a3-4eed-ac75-1b2dd22655de.png?v=1758814894"],
+["Anillos","ANILLO RODIO COLOR",7300,"Imagen4_4ad7f3ad-2291-4f88-9570-bff887fd6a03.png?v=1758815158"],
+["Anillos","ANILLO RODIO COLOR",7300,"Imagen5_56cb778b-cc82-46ad-be77-e6cde24f3cfb.png?v=1758815252"],
+["Anillos","ANILLO RODIO COLOR",7300,"Imagen6_32997421-e765-48ee-88ec-f38a0ca1da44.png?v=1758815316"],
+["Anillos","ANILLO RODIO COLOR",7300,"Imagen7_5470d042-96f0-4a83-b931-8fe34bf2327e.png?v=1758815387"],
+["Anillos","ANILLO RODIO COLOR",7300,"Imagen8_39f134aa-8067-4765-8c56-20d9d781d90e.png?v=1758815445"],
+["Anillos","ANILLO RODIO COLOR",7300,"Imagen9_eb7fbe04-e220-4411-bf52-3a68f8e88e3f.png?v=1758815510"],
+["Anillos","ANILLO RODIO COLOR",7300,"Imagen11_93a02de5-b739-4a7c-af3a-0767432e7b98.png?v=1758815634"],
+["Anillos","ANILLO RODIO COLOR",7300,"Imagen14_cadec879-7514-4dd6-bfec-276e6f93354a.png?v=1758815813"],
+["Anillos","ANILLO RODIO COLOR",7300,"Imagen15_4b921607-1a3d-4362-a213-1dab5516335f.png?v=1758815944"],
+["Cadenas","CADENA ACERO INOXIDABLE DORADO RUSTICA 50-60CM",3400,"Imagen22_f0e100a0-65b5-45cb-9470-d463022bb194.png?v=1763051453",1],
+["Cadenas","CADENA ACERO INOXIDABLE PLANA PLATEADO 50-60CM",3900,"Imagen35_961d136d-b297-426b-83bc-42ad1d22b50b.png?v=1763062310"],
+["Cadenas","CADENA ACERO INOXIDABLE CUBANA DELGADA 50-60CM",4000,"Imagen37_974f8bfa-a3ee-4783-bb87-ce00d8576f70.png?v=1763062796"],
+["Cadenas","CADENA RODIO CARTIER MEDIANA 45-60CM",4300,"Imagen43_d3ca593e-5f31-49ad-8af4-dbbbe0c9dac5.png?v=1774038497",1],
+["Cadenas","CADENA ACERO INOXIDABLE CUBANA GRUESA 50-60CM",4500,"Imagen33_3e5aa762-6442-4041-93b6-c4eb9bd262d3.png?v=1763062023"],
+["Cadenas","CADENA ACERO INOXIDABLE CUBANA DELGADA DORADO 50-60CM",4500,"Imagen26_cd594f0b-27a2-4f09-867e-bc943f46d5b4.png?v=1763052964"],
+["Cadenas","CADENA ACERO INOXIDABLE RUSTICA DORADO 50CM",4500,"Imagen9_de46bbca-8205-4519-9b03-2b629fca8164.png?v=1763047550",0,1],
+["Cadenas","CADENA DORADA MILITAR LISA RODIO 50-60CM",4700,"WhatsAppImage2025-09-20at12.24.16PM.jpg?v=1758389073",1],
+["Cadenas","CADENA RODIO RUSTICA BARRILES PLATIZADA 50CM",4700,"Imagen44_b13837fb-0a88-488e-86c2-141bf1afd14d.png?v=1774038815",0,1],
+["Cadenas","CADENA PALITO DORADA ACERO INOXIDABLE RUSTICA 60CM",5000,"WhatsAppImage2025-09-19at4.31.11PM.jpg?v=1758317574",0,1],
+["Cadenas","CADENA DORADA CARTIER ACERO INOXIDABLE GRUESA 50-60CM",5600,"WhatsAppImage2025-09-19at4.51.40PM.jpg?v=1758318714",1],
+["Cadenas","CADENA NEGRA MEDIANA ACERO INOXIDABLE 50-60CM",5900,"WhatsAppImage2025-09-20at10.54.10AM.jpg?v=1758383694"],
+["Cadenas","CADENA ACERO INOXIDABLE PARECIDA LASO MEDIANA Y DELGADA",6500,"Imagen10_2ed694e7-dfc7-46e6-a797-204da8d165cc.png?v=1774033930",1],
+["Cadenas","CADENA ACERO INOXIDABLE PLATEADO RUSTICA 60CM",6700,"Imagen14_c1a2d18e-91d6-4c90-a9eb-979ddac35806.png?v=1763048953",0,1],
+["Cadenas","CADENA DORADA GUCCI RODIO 50-60CM",7000,"WhatsAppImage2025-09-20at12.35.03PM.jpg?v=1758389723",1],
+["Cadenas","CADENA NEGRA GRUESA ACERO INOXIDABLE 50-60CM",7600,"WhatsAppImage2025-09-20at10.52.03AM.jpg?v=1758383539"],
+["Cadenas","CADENA ACERO INOXIDABLE RUSTICA DORADO 60CM",7800,"Imagen6_7aeb4c28-2034-4e84-88c9-6130593acdce.png?v=1763047124",0,1],
+["Cadenas","CADENA ACERO INOXIDABLE RUSTICA DORADA GRUESA 60CM",7800,"Imagen23_860adf83-2c46-4edc-afd1-382b59bb55a6.png?v=1763052614",0,1],
+["Cadenas","CADENA ACERO INOXIDABLE RUSTICA DORADO 60CM",8400,"Imagen7_70d6443b-5383-420b-8173-e185e8fbbad7.png?v=1763047332",0,1],
+["Cadenas","CADENA ROSA CUBANA MEDIANA ACERO INOXIDABLE 50-60CM",9500,"WhatsAppImage2025-09-19at5.23.53PM.jpg?v=1758320676"],
+["Cadenas","DUO RODIO PALITO CADENA Y PULSERA DORADO 50-60CM",9500,"Imagen18_bd768d14-e10f-408a-9962-639ac06eb3bb.png?v=1775599805"],
+["Cadenas","CADENA ROSA CHINESCA RODIO 50-60CM",9800,"WhatsAppImage2025-09-20at12.46.14PM.jpg?v=1758390389"],
+["Cadenas","CADENA ROSA CARTIER GRUESA ACERO INOXIDABLE 50-60CM",10600,"WhatsAppImage2025-09-19at5.26.34PM.jpg?v=1758320813"],
+["Cadenas","CADENA RODIO GUCCI DORADO 50-60CM",10900,"Imagen69_42d4f5e0-caa2-4ac3-9bd3-d1248b57af95.png?v=1773349919",1],
+["Cadenas","CADENA ACERO INOXIDABLE GUCCI ROSA 40-60CM",18900,"Imagen15_16e3144b-ea8e-4eec-ab51-f7cb4988102b.png?v=1774035907"],
+["Cadenas","CADENA ACERO INOXIDABLE RUSTICA ROSA ENCAUCHETADA ROSA Y AZUL",27800,"Imagen40_eac5771a-664c-4651-a337-ee16fc3bdf56.png?v=1766776388",0,1],
+["Cadenas","CADENA ACERO INOXIDABLE RUSTICA ROSA ENCAUCHETADA AZUL Y BLANCA",27800,"Imagen42_ecbe8cfc-b880-43a8-858f-d934b060f08e.png?v=1766776423",0,1],
+["Cadenas","CADENA ACERO INOXIDABLE RUSTICA ROSA ENCAUCHETADA AMARILLO Y NEGRO",27800,"Imagen43_d6f444d2-592a-4829-a77f-972b3994ad53.png?v=1766776515",0,1],
+["Cadenas","CADENA ACERO INOXIDABLE RUSTICA ROSA ENCAUCHETADA AZUL",27800,"Imagen44_95812c58-c81c-4381-a2c8-e9ddd9f9cde3.png?v=1766776572",0,1],
+["Cadenas","CADENA ACERO INOXIDABLE RUSTICA ROSA ENCAUCHETADA ROJO",27800,"Imagen45_00d3bb0e-0773-4ee3-9225-54d90d41bd4c.png?v=1766776655",0,1],
+["Cadenas","CADENA ACERO INOXIDABLE RUSTICA ROSA ENCAUCHETADA NEGRA",27800,"Imagen46_9e12ca49-f760-4a8c-add4-87e563f83573.png?v=1766776700",0,1],
+["Cadenas","CADENA RODIO CIRCONES CUBANA DORADO",28900,"WhatsAppImage2026-10-27at3.38.13PM.jpg?v=1793133515",1],
+["Cadenas","CADENA RODIO ALTA GAMA CIRCONES DORADO",34900,"Imagen2_32db1734-9895-497b-ad7c-f7757ecec5b4.png?v=1776198518"],
+["Cadenas","CADENA RODIO RUSTICA DORADO ROLEX",34900,"WhatsAppImage2026-10-23at11.58.06AM_1.jpg?v=1792774879",0,1],
+["Cadenas","CADENA RODIO RUSTICA ROSA DUBAI",34900,"WhatsAppImage2026-10-23at11.58.06AM_2.jpg?v=1792775118",0,1],
+["Cadenas","CADENA RODIO RUSTICA BARRILES DORADO",34900,"WhatsAppImage2026-10-23at11.58.07AM.jpg?v=1792775817",0,1],
+["Cadenas","CADENA RODIO RUSTICA ROSA",37000,"Imagen19_036c9dab-41e9-4d83-bca7-43326c409596.png?v=1774036219",0,1],
+["Cadenas","CADENA RODIO RUSTICA INFINITO ROSA",37000,"Imagen21_e2022c82-e6d7-44e8-bf27-dfd525147f2a.png?v=1774036441",0,1],
+["Cadenas","CADENA RODIO RUSTICA BARRIL ROSA",37000,"Imagen22_152a552e-112f-48de-bcae-70545835acb4.png?v=1774036478",0,1],
+["Pulseras","PLACA ACERO INOXIDABLE PULSERA GRUESA",4500,"Imagen35_2c35c1c2-6a8c-481e-b914-133b38762c6f.png?v=1761854910"],
+["Pulseras","PLACA ACERO INOXIDABLE PULSERA MEDIANA",4500,"Imagen38_cc14d593-38f8-4691-bb3e-2c51ff255f4a.png?v=1761855219"],
+["Pulseras","PLACA ACERO INOXIDABLE PULSERA MEDIANA",4700,"Imagen34_3f85766c-41d8-4ba3-a7a4-ddbcd9d84d30.png?v=1761854817"],
+["Pulseras","PULSERA ACERO INOXIDABLE",5000,"Imagen227.png?v=1759269836"],
+["Pulseras","PLACA ACERO INOXIDABLE PULSERA GRUESA",5000,"Imagen32_eaaef481-8d45-43ec-8884-ec62bb46ff1b.png?v=1761854691"],
+["Pulseras","PULSERA ACERO INOXIDABLE CARTIER ROSA",5600,"Imagen69.png?v=1758825834",1],
+["Pulseras","PULSERA HILO MACRAME MEDALLA SAN JOSE",5600,"Imagen189_53c45292-4b7d-40dd-b2bd-d3039eb536e1.png?v=1759266179"],
+["Pulseras","PULSERA ACERO INOXIDABLE",5600,"Imagen228.png?v=1759269912"],
+["Pulseras","PULSERA ACERO INOXIDABLE PLATEADO",6200,"Imagen157_dc582cba-932f-4dcc-af61-746d2922a3cc.png?v=1759253671",1],
+["Pulseras","DENARIO 3 OROS ACERO INOXIDABLE",6200,"Imagen266.png?v=1759276347"],
+["Pulseras","DENARIO ACERO INOXIDABLE",6200,"Imagen269.png?v=1759276467"],
+["Pulseras","DENARIO ACERO INOXIDABLE",6200,"Imagen272.png?v=1759276713"],
+["Pulseras","PULSERA RODIO TEJIDA A MANO NEGRO Y ROJO",6200,"Imagen64_34c3485a-98ce-429c-85d4-763f998180e2.png?v=1773957589"],
+["Pulseras","PULSERA ACERO INOXIDABLE DOLLAR",6700,"Imagen97_8d4ec7fc-684e-41e4-9236-a411babecba5.png?v=1759185933"],
+["Pulseras","PULSERA RODIO TEJIDA CIRCON NEGRO Y ROJO",6700,"Imagen66_8a5c58d7-5295-4f56-902a-9295ccd44003.png?v=1773957960"],
+["Pulseras","PULSERA HILO MACRAME TIGRE",7300,"Imagen187_d84d507c-ff3a-4ede-bb28-a37eeb235cc2.png?v=1759266019"],
+["Pulseras","PULSERA HILO MACRAME NACIONAL",7300,"Imagen192.png?v=1759266405"],
+["Pulseras","PULSERA HILO MACRAME PISTOLA",7300,"Imagen193_ff5fd8b0-5146-4b6c-b672-3f2a5cd838f6.png?v=1759266492"],
+["Pulseras","PULSERA HILO MACRAME PISTOLA",7300,"Imagen194_6d00c8ed-6e1f-48fb-922c-b06fa0ba898d.png?v=1759266551"],
+["Pulseras","PULSERA HILO MACRAME PISTOLA",7300,"Imagen195_524f654d-6e1e-442e-9c91-c2c675b435eb.png?v=1759266616"],
+["Pulseras","PULSERA HILO MACRAME PISTOLA",7300,"Imagen196.png?v=1759266688"],
+["Pulseras","PULSERA HILO MACRAME TIGRE",7300,"Imagen197.png?v=1759266745"],
+["Pulseras","PULSERA ACERO INOXIDABLE DORADO",7600,"Imagen156_9e789239-7647-4f49-9ccc-65a957a9beb9.png?v=1759253415",1],
+["Pulseras","PULSERA NEOPRENO ROJO CORONA",7600,"Imagen203.png?v=1759267842"],
+["Pulseras","PULSERA ACERO INOXIDABLE 3 OROS",8400,"Imagen167_ee691dc5-95e7-470f-9ebf-25a7dbc90654.png?v=1759263847",1],
+["Pulseras","PULSERA ACERO INOXIDABLE DORADO MEDALLA SAN BENITO",8700,"Imagen166_48aa8545-008a-4512-a8e8-fe33155d07a3.png?v=1759263762",1],
+["Pulseras","PULSERA ACERO INOXIDABLE 3 OROS MEDALLA SAN BENITO",8700,"Imagen168_4e9b6d45-ff75-4321-8baa-a0a1665119e3.png?v=1759263961",1],
+["Pulseras","PULSERA ACERO INOXIDABLE 3 OROS ANCLA",8700,"Imagen169_ad6e361d-fd08-45a9-b718-508ecba99e08.png?v=1759264118",1],
+["Pulseras","PULSERA ACERO INOXIDABLE 3 OROS CASCO",8700,"Imagen171_78f27fdd-0327-4795-abd8-915d4ae7ee23.png?v=1759264394",1],
+["Pulseras","PULSERA ACERO INOXIDABLE DORADO CORONA",8700,"Imagen172_d83b585c-b968-4f53-86fc-9e5033715691.png?v=1759264486",1],
+["Pulseras","PULSERA ACERO INOXIDABLE",8700,"Imagen183_d405b304-9cf0-4888-af58-5f022549b74e.png?v=1759265716",1],
+["Pulseras","PULSERA ACERO INOXIDABLE ROSA",8700,"Imagen186_0a704496-91d4-4ec7-b222-81262cef94e1.png?v=1759265919",1],
+["Pulseras","PULSERA NEOPRENO REAL MADRID",8700,"Imagen297.png?v=1759345634"],
+["Pulseras","PULSERA ACERO INOXIDABLE",8700,"Imagen299.png?v=1759345873"],
+["Pulseras","PULSERA ACERO INOXIDABLE 3 OROS MEDALLA",8800,"Imagen158_de33e27a-e31c-433a-921e-884714357dbf.png?v=1759253817",1],
+["Pulseras","PULSERA ACERO INOXIDABLE DORADO MEDALLA",8800,"Imagen159_97053319-76ec-4508-beea-b5c3cae778f7.png?v=1759253976",1],
+["Pulseras","PULSERA ACERO INOXIDABLE 3 OROS CORONA",8800,"Imagen163_2863ddae-06f7-42f5-8034-d4e10354befd.png?v=1759254642",1],
+["Pulseras","PULSERA NEOPRENO RODIO COLORES",8900,"Imagen324.png?v=1759347935",1],
+["Pulseras","PULSERA RODIO DIAMANTADO PLATIZADO ROSA TEJIDA",8900,"Imagen2_1e8a2cda-0fb8-4f01-ae61-4564cebc2372.png?v=1775833174",1],
+["Pulseras","PULSERA RODIO PERLA 3 OROS MEDALLA",9500,"Imagen66_55e432f6-7f85-417d-852a-7e181c419a50.png?v=1759010208",1],
+["Pulseras","PULSERA HILO VERDE ALA",9500,"Imagen95_8180f94e-7833-4adc-ae0e-7c2f8aef5f03.png?v=1759185751"],
+["Pulseras","PULSERA ACERO INOXIDABLE 3 OROS MEDALLA SAN BENITO",9500,"Imagen173_22e1047a-1539-43fc-abea-6f37ad1fc9b4.png?v=1759264611",1],
+["Pulseras","PULSERA RODIO BOLA DE FUEGO",9500,"Imagen301.png?v=1759346102"],
+["Pulseras","PULSERA RODIO BOLA DE FUEGO BALIN DIAMANTADO",9500,"Imagen1_7cae0388-8b9a-4a45-bc71-86a058fe4225.png?v=1775832985"],
+["Pulseras","PULSERA RODIO",10000,"Imagen101_3077c2da-5b70-44f9-9bfb-829804b6d181.png?v=1759186177"],
+["Pulseras","PULSERA ACERO INOXIDABLE DORADO TIGRE",10000,"Imagen170_bb285a2e-d5a1-4426-80d2-3b9098bf42c1.png?v=1759264289",1],
+["Pulseras","PULSERA RODIO",10000,"Imagen256.png?v=1759275158"],
+["Pulseras","PULSERA CUERO ACERO INOXIDABLE ANCLA",10600,"Imagen282.png?v=1759340181"],
+["Pulseras","PULSERA RODIO HILO ROJO CRUZ",10900,"Imagen93_c401f3eb-bb34-4fd7-b94f-f8bd53889b22.png?v=1759185611"],
+["Pulseras","PULSERA RODIO",11200,"Imagen104_4ac3587f-91ec-4398-8ce2-b7f01177b1a3.png?v=1759186346"],
+["Pulseras","PULSERA ACERO INOXIDABLE COLOMBIA BALIN LISO DORADO",11500,"Imagen40_8d0187c8-a30d-43ad-967c-874fbff1c0f5.png?v=1786569256"],
+["Pulseras","PULSERA ACERO INOXIDABLE COLOMBIA 3 OROS BALIN LISO",11500,"Imagen41_17627d67-e2a6-425d-83cd-4e0a36804971.png?v=1786569389"],
+["Pulseras","PULSERA RODIO NEOPRENO Y PLATIZADA DORADA DIJE PALOMA",12300,"Imagen67_fcba3636-b157-4187-b1e2-992258734f61.png?v=1773958050"],
+["Pulseras","PULSERA RODIO BALIN PLATIZADO Y DORADO DIJE PALOMA",12300,"Imagen69_9fc88881-15c0-44c1-8011-dbb0b7f78ecf.png?v=1773958465",1],
+["Pulseras","PULSERA RODIO NEOPRENO Y BALIN PLATIZADO DORADO DIJE VIRGEN",12300,"Imagen70_bae30dd3-7a79-497b-abb8-2457d924ffc7.png?v=1773958578"],
+["Pulseras","PULSERA RODIO BALIN PLATIZADO Y DORADO DIJE VIRGEN COLORES",12300,"Imagen71_40bbe8ed-66e8-4653-a296-e380c293890c.png?v=1773958664"],
+["Pulseras","PULSERA NEOPRENO RODIO TIGRE",13400,"Imagen287.png?v=1759340595"],
+["Pulseras","PULSERA RODIO NEOPRENO COLORES",13400,"Imagen328.png?v=1759348271",1],
+["Pulseras","PULSERA RODIO DORADO MEDALLA",13900,"Imagen70_e5a08e6b-841f-46d0-94ed-05337021a53c.png?v=1759010618"],
+["Pulseras","PULSERA RODIO COLORES",14500,"Imagen329.png?v=1759348834"],
+["Pulseras","PULSERA NEOPRENO RODIO PISTOLA",15000,"Imagen288.png?v=1759341145"],
+["Pulseras","PULSERA NEOPRENO RODIO PISTOLA",15000,"Imagen289.png?v=1759341242"],
+["Pulseras","PULSERA NEOPRENO RODIO AGUILA",15000,"Imagen290.png?v=1759341315"],
+["Pulseras","PULSERA NEOPRENO RODIO MEDALLA SAN MIGUEL",15000,"Imagen291.png?v=1759341392"],
+["Pulseras","PULSERA NEOPRENO RODIO MEDALLA SAN JOSE",15000,"Imagen292.png?v=1759341489"],
+["Pulseras","PULSERA RODIO TENIS VAN CLEF COLORES DORADO",15000,"WhatsAppImage2026-10-27at5.09.10PM.jpg?v=1793138968"],
+["Pulseras","PULSERA RODIO",15500,"Imagen107_a6ddcaae-3e46-4d74-a5ba-7f301e0b44d6.png?v=1759186535"],
+["Pulseras","PULSERA RODIO CIRCON REDONDO CENTRO COLORES DORADO",16800,"30ba0383-3fb6-4d94-97ab-f032142544e9.jpg?v=1790976282"],
+["Pulseras","PULSERA RODIO VAN CLEF CIRCONES COLORES DORADO",16800,"60fb6515-0c49-4b4f-8dd3-631a83696da8.jpg?v=1790977472"],
+["Pulseras","PULSERA RODIO MEDALLA SAN BENITO COLORES TEJIDA",17800,"Imagen39_ad2772fc-a4a8-432f-93ac-c3db455a0984.png?v=1786569081"],
+["Camándulas","CAMÁNDULA ACERO INOXIDABLE DELGADA AZUL",6700,"Imagen1_f6125b89-e30c-4ed6-b39a-a42bc20acdee.png?v=1765985001",0,1],
+["Camándulas","CAMÁNDULA ACERO INOXIDABLE DELGADA",6700,"Imagen2_e3fcd7d1-115d-42f9-973e-5f517d4f47ad.png?v=1765985254",0,1],
+["Camándulas","CAMÁNDULA ACERO INOXIDABLE DELGADA CAFE",6700,"Imagen3_b1f10d0f-41f4-44c3-845f-0389105e2443.png?v=1765985312",0,1],
+["Camándulas","CAMÁNDULA ACERO INOXIDABLE DELGADA GRIS",6700,"Imagen4_90045f02-bfe8-4969-834e-dcb878d6bde8.png?v=1765985351",0,1],
+["Camándulas","CAMÁNDULA ACERO INOXIDABLE DELGADA TORNASOL",6700,"Imagen5_9d1c42ef-0bca-4cba-913c-a3ad1c35229b.png?v=1765985413",0,1],
+["Camándulas","CAMÁNDULA ACERO INOXIDABLE DELGADA",6700,"Imagen6_987beea3-5261-4f3d-88f1-7d1a7a5a3912.png?v=1765985449",0,1],
+["Camándulas","CAMÁNDULA ACERO INOXIDABLE DELGADA",6700,"Imagen7_c1f7fb6b-9af5-4b92-8ef3-736c2aafbc6d.png?v=1765985498",0,1],
+["Camándulas","CAMÁNDULA ACERO INOXIDABLE AZUL AGUA MARINA",6700,"Imagen9_663f8786-f425-4187-9f64-821805612d4e.png?v=1765985676",0,1],
+["Camándulas","CAMÁNDULA ACERO INOXIDABLE TIPO PERLA PLATEADO",8900,"Imagen64_2680ad63-8525-4fa1-9a32-9788ad859651.png?v=1774041996",0,1],
+["Camándulas","CAMÁNDULA PLATIZADA ACERO INOXIDABLE",9500,"WhatsAppImage2025-09-23at3.42.25PM.jpg?v=1758660161",1],
+["Camándulas","CAMÁNDULA ACERO INOXIDABLE TRADICIONAL ROSA DELGADA",9500,"Imagen54_24d56f82-780f-46fa-8002-3a1a329e827e.png?v=1774041296",0,1],
+["Camándulas","CAMÁNDULA ACERO INOXIDABLE PLATIZADA DELGADA TRADICIONAL",9500,"Imagen56_9ad2e1cf-d6ce-4ff8-bb1f-1dd009814149.png?v=1774041435",0,1],
+["Camándulas","CAMÁNDULA ACERO INOXIDABLE TIPO PERLA DORADO",9500,"Imagen63_66a658a7-5fa5-4af4-bebd-39425e70828e.png?v=1774041923",0,1],
+["Camándulas","CAMÁNDULA ACERO INOXIDABLE TIPO PERLA 3 OROS DORADO",9500,"Imagen65_accec93b-3368-452c-a381-d89480a1cfa1.png?v=1774042042",0,1],
+["Camándulas","CAMÁNDULA DORADO PLATEADO ACERO INOXIDABLE",10600,"WhatsAppImage2025-09-23at3.45.16PM.jpg?v=1758660327",1],
+["Camándulas","CAMÁNDULA ACERO INOXIDABLE 3 OROS",10900,"Imagen94_645e963f-6ef5-4e59-be57-2ae86c6da9f8.png?v=1774047158",1],
+["Camándulas","CAMÁNDULA ACERO INOXIDABLE MURANO ROJO DORADO",13400,"Imagen58_c1894b24-4643-44b6-a86f-6ff2c57c7436.png?v=1774041581",0,1],
+["Camándulas","CAMÁNDULA ACERO INOXIDABLE MURANO NEGRO DORADO",13400,"Imagen59_cb9711b6-4c2d-46f4-8970-81d62c7b948f.png?v=1774041705",0,1],
+["Camándulas","CAMÁNDULA ACERO INOXIDABLE PERLA 3 OROS MEDIANA DORADO",13900,"Imagen67_61622076-7b9d-4d1a-af81-9ebd77a33be3.png?v=1774042193",0,1],
+["Camándulas","CAMÁNDULA ACERO INOXIDABLE NEOPRENO ROJO PLATEADO",14500,"Imagen48_177c6f5c-5c93-4f74-a76b-249150537ffc.png?v=1774040402",0,1],
+["Camándulas","CAMÁNDULA ACERO INOXIDABLE NEOPRENO BLANCO PLATEADO",14500,"Imagen50_7ad2e2ce-d198-4494-84e4-9d19f8cdd040.png?v=1774040986",0,1],
+["Camándulas","CAMÁNDULA ACERO INOXIDABLE NEOPRENO MILITAR AZUL PLATEADO",14500,"Imagen51_85fc90f4-c6a1-4884-bc51-894c4b361034.png?v=1774041031",0,1],
+["Camándulas","CAMÁNDULA ACERO INOXIDABLE NEOPRENO MILITAR ROJO PLATEADO",14500,"Imagen71_40efc686-6586-479c-9148-4685a9740920.png?v=1774042441",0,1],
+["Camándulas","CAMÁNDULA ACERO INOXIDABLE NEOPRENO NEGRO PLATEADO",14500,"Imagen72_e633724e-5638-46a2-a0b3-e7455db04688.png?v=1774042566",0,1],
+["Camándulas","CAMÁNDULA ACERO INOXIDABLE NEOPRENO BLANCO PLATEADO",14500,"Imagen73_74f68ba6-6d4b-420e-8585-9f479956a513.png?v=1774044247",0,1],
+["Camándulas","CAMÁNDULA ACERO INOXIDABLE NEOPRENO VERDE PLATEADO",14500,"Imagen77_676b8002-7fb3-497a-8339-e39aa8af3330.png?v=1774044573",0,1],
+["Camándulas","CAMÁNDULA ACERO INOXIDABLE NEOPRENO MILITAR COLOMBIA PLATEADO",14500,"Imagen78_0cb85e9f-c850-4e67-ba8f-76a9468357dc.png?v=1774044628",0,1],
+["Camándulas","CAMÁNDULA ACERO INOXIDABLE NEOPRENO GRIS PLATEADO",14500,"Imagen79_e2af2e2f-94f5-4aa7-b865-c2bfc01f2c86.png?v=1774045328",0,1],
+["Camándulas","CAMÁNDULA ACERO INOXIDABLE NEOPRENO AZUL OSCURO PLATEADO",14500,"Imagen82_80cb0f6c-3a10-47df-b90c-42027bf6c908.png?v=1774045511",0,1],
+["Camándulas","CAMÁNDULA COLOMBIA PLATIZADA",15000,"WhatsAppImage2025-09-23at9.39.21AM.jpg?v=1758638677",1],
+["Camándulas","CAMÁNDULA ACERO INOXIDABLE MURANO BLANCO DORADO",15000,"Imagen52_adf12b7d-d7c2-4b1d-a389-d76e9e320bcd.png?v=1774041073",0,1],
+["Camándulas","CAMÁNDULA NEOPRENO ROJA PLATEADA ACERO INOXIDABLE",16200,"WhatsAppImage2025-09-23at9.53.06AM.jpg?v=1758639199",1],
+["Camándulas","CAMÁNDULA NEOPRENO GRIS PLATEADO ACERO INOXIDABLE",16200,"WhatsAppImage2025-09-23at9.56.14AM.jpg?v=1758639391",1],
+["Camándulas","CAMÁNDULA NEOPRENO AZUL PLATEADO ACERO INOXIDABLE",16200,"WhatsAppImage2025-09-23at9.58.10AM.jpg?v=1758639506",1],
+["Camándulas","CAMÁNDULA NEOPRENO VERDE PLATEADA ACERO INOXIDABLE",16200,"WhatsAppImage2025-09-23at9.59.55AM.jpg?v=1758639616",1],
+["Camándulas","CAMÁNDULA NEOPRENO AZUL MILITAR ACERO INOXIDABLE",16200,"WhatsAppImage2025-09-23at10.02.56AM.jpg?v=1758639800",1],
+["Camándulas","CAMÁNDULA ACERO INOXIDABLE NEOPRENO NEGRO",16200,"Imagen13_6b7c79bf-bc6e-400c-865f-9b9a25728195.png?v=1765986980",1],
+["Camándulas","CAMÁNDULA ACERO INOXIDABLE MURANO NEGRO DORADO",16200,"Imagen84_b7c88a1c-dc29-4bf9-9ff4-f1f65643a595.png?v=1774046316",0,1],
+["Camándulas","CAMÁNDULA ACERO INOXIDABLE MURANO TRANSPARENTE PLATEADO",16500,"Imagen90_a13d4aa8-b0c6-4d22-81c4-838a9efc1f2d.png?v=1774046713",0,1],
+["Camándulas","CAMÁNDULA ACERO INOXIDABLE ROSA TRADICIONAL MEDIANA",16700,"Imagen57_fb3e97c6-8644-4581-9b08-f3ae7ff70e7d.png?v=1774041528",0,1],
+["Camándulas","CAMÁNDULA ACERO INOXIDABLE MURANO TRANSPARENTE PLATEADO MEDIANO",16700,"Imagen61_e489d25c-7206-4ca6-944c-004113560cb1.png?v=1774041811",0,1],
+["Camándulas","CAMÁNDULA BOLA DE FUEGO PLATEADO ACERO INOXIDABLE",17300,"WhatsAppImage2025-09-23at3.24.41PM.jpg?v=1758659095",0,1],
+["Camándulas","CAMÁNDULA ACERO INOXIDABLE MURANO BLANCO CIRCON PLATEADO",17300,"Imagen60_bd3db287-bd11-4ede-8130-0aa658570451.png?v=1774041743",0,1],
+["Camándulas","CAMÁNDULA ACERO INOXIDABLE MURANO MEDIANO TRANSPARENTE ROSA",17500,"Imagen66_e9532ad3-6a30-413c-8ed3-21336bd5e663.png?v=1774042087",0,1],
+["Camándulas","CAMÁNDULA ACERO INOXIDABLE MURANO BLANCO CIRCON PLATEADO",17500,"Imagen95_48a35b2d-d150-452d-af08-075ea4ab84ee.png?v=1774047326",0,1],
+["Camándulas","CAMÁNDULA ACERO INOXIDABLE NEOPRENO NEGRO PLATEADO",17800,"Imagen29_428c1ffd-7858-4e24-a50d-6f4682a4213c.png?v=1765989951",1],
+["Camándulas","CAMÁNDULA ACERO INOXIDABLE NEOPRENO MILITAR COLOMBIA 3 OROS",17800,"Imagen74_1e54bdc3-9728-45ca-aacb-25853d98536e.png?v=1774044339",0,1],
+["Camándulas","CAMÁNDULA ACERO INOXIDABLE NEOPRENO MILITAR ROJO 3 OROS",17900,"Imagen81_8581e5bf-251b-44ad-b1f2-2c5982c8b4dc.png?v=1774045468",0,1],
+["Camándulas","CAMÁNDULA ACERO INOXIDABLE NEOPRENO AZUL OSCURO 3 OROS",17900,"Imagen85_3d6df4b7-6614-489b-a1e2-eeec1d0480e5.png?v=1774046421",0,1],
+["Camándulas","CAMÁNDULA ACERO INOXIDABLE NEOPRENO GRIS 3 OROS",17900,"Imagen86_d153b5a2-2939-49c2-8cef-04617136deaa.png?v=1774046495",0,1],
+["Camándulas","CAMÁNDULA ACERO INOXIDABLE NEOPRENO VERDE 3 OROS",17900,"Imagen87_84b78446-cffd-4fdc-8363-9de99d84902c.png?v=1774046553",0,1],
+["Camándulas","CAMÁNDULA ACERO INOXIDABLE NEOPRENO MILITAR VERDE 3 OROS",17900,"Imagen88_19dbad26-a0b7-40af-93f2-ccf7b8a1a17f.png?v=1774046597",0,1],
+["Camándulas","CAMÁNDULA ACERO INOXIDABLE NEOPRENO ROJO 3 OROS",17900,"Imagen91_4dbc487d-8423-4858-8a19-7c966096cea9.png?v=1774046814",0,1],
+["Camándulas","CAMÁNDULA NEOPRENO MILITAR CAFE 3 OROS ACERO INOXIDABLE",18400,"WhatsAppImage2025-09-23at3.19.15PM.jpg?v=1758658771",1],
+["Camándulas","CAMÁNDULA BOLA DE FUEGO DORADO ACERO INOXIDABLE",18400,"WhatsAppImage2025-09-23at3.23.35PM.jpg?v=1758659031",0,1],
+["Camándulas","CAMÁNDULA ACERO INOXIDABLE NEOPRENO GRIS DORADO",18500,"Imagen49_d47375ca-6a5f-47b4-948c-410a93d166c9.png?v=1774040901",0,1],
+["Camándulas","CAMÁNDULA ACERO INOXIDABLE MURANO BLANCO DORADO CIRCONES",18500,"Imagen53_99cdb549-3f57-44e1-a615-5b3108e8eb51.png?v=1774041215",0,1],
+["Camándulas","CAMÁNDULA ACERO INOXIDABLE NEOPRENO AZUL OSCURO DORADO",18500,"Imagen55_d6bc96f0-d562-4367-9c78-c039b2218ea5.png?v=1774041397",0,1],
+["Camándulas","CAMÁNDULA ACERO INOXIDABLE MURANO CIRCON BLANCO DORADO",18500,"Imagen62_e670e545-314d-436c-8f79-73569128457b.png?v=1774041879",0,1],
+["Camándulas","CAMÁNDULA ACERO INOXIDABLE NEOPRENO MILITAR ROJO DORADO",18500,"Imagen69_91df3641-f272-4340-8dfa-038cf414705b.png?v=1774042331",0,1],
+["Camándulas","CAMÁNDULA ACERO INOXIDABLE NEOPRENO MILITAR AZUL DORADO",18500,"Imagen70_06870e3e-6058-4a8e-84df-321775a81399.png?v=1774042380",0,1],
+["Camándulas","CAMÁNDULA ACERO INOXIDABLE NEOPRENO BLANCO DORADO",18500,"Imagen75_e80c5baf-2437-4a47-b703-aa36f98c831a.png?v=1774044431",0,1],
+["Camándulas","CAMÁNDULA ACERO INOXIDABLE NEOPRENO ROJO DORADO",18500,"Imagen76_e9b0b546-f2cb-46b0-aca3-e98cf1c7fcc3.png?v=1774044525",0,1],
+["Camándulas","CAMÁNDULA ACERO INOXIDABLE NEOPRENO VERDE DORADO",18500,"Imagen80_e535ea22-d747-4df7-b327-a1d946bdc441.png?v=1774045413",0,1],
+["Camándulas","CAMÁNDULA ACERO INOXIDABLE NEOPRENO MILITAR COLOMBIA DORADO",18500,"Imagen89_91be51a4-8022-4049-aa64-7a68c7248d26.png?v=1774046659",0,1],
+["Camándulas","CAMÁNDULA ACERO INOXIDABLE NEOPRENO MILITAR VERDE DORADO",18500,"Imagen92_55694031-5984-4801-9ffe-c2f9e0f500d7.png?v=1774046856",0,1],
+["Camándulas","CAMÁNDULA ACERO INOXIDABLE TRADICIONAL DORADO",18500,"Imagen93_26957b5c-d99f-4166-9999-2629c2706503.png?v=1774046907",0,1],
+["Camándulas","CAMÁNDULA ACERO INOXIDABLE MURANO BLANCO CIRCON 3 OROS",18500,"Imagen96_b1b976ac-3d03-4f23-857c-79b151a89d2a.png?v=1774047443",0,1],
+["Camándulas","CAMÁNDULA RODIO DIAMANTADA ROSA",19500,"Imagen12_5b57bca2-d010-44b6-9880-04a65e3b3a90.png?v=1765986823",1],
+["Camándulas","CAMÁNDULA ACERO INOXIDABLE NEOPRENO NEGRO DORADO",21200,"Imagen19_7b760874-4306-443f-8d90-08e7b970866f.png?v=1765988506",1],
+["Camándulas","CAMÁNDULA ACERO INOXIDABLE NEOPRENO MILITAR",21200,"Imagen20_bb9efcfe-b833-42cd-bcb9-f6d2f81b1e63.png?v=1765988810",1],
+["Camándulas","CAMÁNDULA ACERO INOXIDABLE ROJO NEOPRENO",21200,"Imagen21_cea1ed69-8841-4ea1-88c1-1426189f5c79.png?v=1765988966",1],
+["Camándulas","CAMÁNDULA ACERO INOXIDABLE NEOPRENO BLANCO",21200,"Imagen22_e878cb60-a9f9-47bc-bea4-07bb37e00d8a.png?v=1765989113",1],
+["Camándulas","CAMÁNDULA ACERO INOXIDABLE NEOPRENO AZUL",21200,"Imagen23_669ac682-cbc2-44c8-8f36-b563eddf3079.png?v=1765989205",1],
+["Camándulas","CAMÁNDULA ACERO INOXIDABLE NEOPRENO ROJO",21200,"Imagen24_905e81b4-09c0-4c50-aaff-b39e00331234.png?v=1765989282",1],
+["Camándulas","CAMÁNDULA ACERO INOXIDABLE NEOPRENO MILITAR AZUL",21200,"Imagen25_a46c71b1-39e8-4072-bd04-fb604ac82efc.png?v=1765989600",1],
+["Camándulas","CAMÁNDULA ACERO INOXIDABLE NEOPRENO 3 OROS AZUL MILITAR",21200,"Imagen27_688186c1-4e60-4b16-8651-c5cc27d7bbb2.png?v=1765989766",1],
+["Camándulas","CAMÁNDULA ACERO INOXIDABLE NEOPRENO VERDE DORADO",21200,"Imagen31_21d68696-181d-4741-9e6c-ac2d64da9f53.png?v=1765990126",1],
+["Camándulas","CAMÁNDULA COLOMBIA 3 OROS ACERO INOXIDABLE",21700,"WhatsAppImage2025-09-23at9.51.01AM.jpg?v=1758639076",1],
+["Camándulas","CAMÁNDULA ACERO INOXIDABLE NEOPRENO AZUL",21700,"Imagen14_d31f918f-a0fc-4ea9-bf9b-2ea8cf7049ba.png?v=1765987281",1],
+["Camándulas","CAMÁNDULA ACERO INOXIDABLE NEOPRENO MILITAR",21700,"Imagen26_2b848b31-784f-473d-b91b-2841545c8760.png?v=1765989685",1],
+["Camándulas","CAMÁNDULA RODIO BALIN DIAMANTADO PAVONADO #6 ROSA NEGRO",22500,"Imagen15_bbda47aa-9978-419f-87a0-6aca95b4f4d0.png?v=1775663087",0,1],
+["Camándulas","CAMÁNDULA RODIO BALIN DIAMANTADO PAVONADO #4 NEGRO ROSA",23500,"Imagen17_038d0ba9-2198-420a-873b-2b4b388ea0a8.png?v=1775663282",0,1],
+["Camándulas","CAMÁNDULA ACERO INOXIDABLE",24500,"Imagen16_296b3c18-0d90-4fb8-b124-75b7c53d3960.png?v=1765988212",1],
+["Camándulas","CAMÁNDULA ACERO INOXIDABLE NEOPRENO NEGRO 3 OROS",24500,"Imagen17_6f2ebc88-d77e-4be6-8006-e0e683e9f11b.png?v=1765988343",1],
+["Camándulas","CAMÁNDULA ACERO INOXIDABLE NEOPRENO VERDE 3 OROS",24500,"Imagen18_cce98f6e-a155-4c82-aca6-710f495aa920.png?v=1765988425",1],
+["Camándulas","CAMÁNDULA ACERO INOXIDABLE NEOPRENO MILITAR AZUL DORADO",24500,"Imagen28_045a764b-b771-407a-b271-30437ae5257e.png?v=1765989840",1],
+["Camándulas","CAMÁNDULA ACERO INOXIDABLE Y RODIO 3 OROS",25000,"Imagen11_a48a84ab-2265-4967-ad76-9e8bd18132ba.png?v=1765986579",1],
+["Camándulas","CAMÁNDULA ACERO INOXIDABLE NEOPRENO NEGRO DORADO",25000,"Imagen30_1341bf64-a746-455d-b0e6-d99c9f60fcfe.png?v=1765990034",0,1],
+["Camándulas","CAMÁNDULA ACERO INOXIDABLE PAVONADO NEGRO DORADO",27800,"Imagen68_e78acc06-a01e-4ed3-9845-3e6d74dbf5cd.png?v=1774042265",0,1],
+["Camándulas","CAMÁNDULA ACERO INOXIDABLE PAVONADO NEGRO ROSA",27800,"Imagen83_e95896eb-dbb6-481c-adbf-6f08596ed1b8.png?v=1774045576",0,1],
+["Camándulas","CAMÁNDULA RODIO PAVONADO NEGRO ROSA DIAMANTADO BALIN #6",31500,"Imagen14_fd5aa689-bd50-4b62-a23b-13748d8f1f32.png?v=1775663027",0,1],
+["Camándulas","CAMÁNDULA RODIO DIAMANTADO PAVONADO BALIN #8 ROSA NEGRO",33400,"Imagen16_0f704ce0-1a03-411a-9cfb-8639c754f5cd.png?v=1775663152",0,1],
+["Camándulas","CAMÁNDULA RODIO BALIN DIAMANTADO #8 3OROS",38900,"Imagen13_00f4b3a1-9d88-4bbd-9ca2-d3574eb0304f.png?v=1775662952",0,1]
+];
+var fails=0,seen={},cur="Todo";
+D.forEach(function(p){var k=p[1];seen[k]=(seen[k]||0)+1;p.n=seen[k];});
+var tot={};D.forEach(function(p){tot[p[1]]=seen[p[1]];});
+function cop(n){return "$"+(n*3).toLocaleString("es-CO");}
+function cap(s){s=s.toLowerCase();return s.charAt(0).toUpperCase()+s.slice(1);}
+function render(){
+  var g=document.getElementById("grid"),items=D.filter(function(p){return cur=="Todo"||p[0]==cur;});
+  g.innerHTML="";
+  items.forEach(function(p){
+    var nm=cap(p[1])+(tot[p[1]]>1?" · modelo "+p.n:"");
+    var c=document.createElement("article");c.className="card";
+    c.innerHTML='<img loading="lazy" referrerpolicy="no-referrer" alt="'+nm+'" src="'+B+p[3]+'&width=533"><div class="info"><h3 class="name">'+nm+'</h3><div class="price">'+(p[4]?"<small>desde</small>":"")+cop(p[2])+'</div>'+(p[5]?'<div class="soldout">Agotado por ahora</div>':'')+'</div>';
+    c.querySelector("img").onerror=function(){if(!this.dataset.r){this.dataset.r=1;this.src=B+p[3].split("?")[0];return;}this.style.visibility="hidden";fails++;if(fails>=3)document.getElementById("aviso").style.display="block";};
+    c.querySelector("img").onclick=c.querySelector(".name").onclick=function(){openItem(p,nm);};
+    g.appendChild(c);
+  });
+  document.getElementById("count").textContent=items.length+" productos";
+}
+var tabs=document.getElementById("tabs");
+["Todo","Anillos","Cadenas","Pulseras","Camándulas"].forEach(function(t){
+  var b=document.createElement("button");b.textContent=t;b.setAttribute("aria-pressed",t==cur);
+  b.onclick=function(){cur=t;[].forEach.call(tabs.children,function(x){x.setAttribute("aria-pressed",x===b);});render();};
+  tabs.appendChild(b);
+});
+function info(p){
+  var n=p[1],l=[];
+  if(/ACERO INOX/.test(n))l.push("Acero inoxidable: resiste el uso diario y no se oscurece fácilmente");
+  if(/RODIO/.test(n))l.push("Acabado con baño de rodio para un brillo más duradero");
+  if(/3 OROS/.test(n))l.push("Combinación de tres tonos de oro, un diseño muy buscado");
+  if(/CIRCON/.test(n))l.push("Circones que atrapan la luz en cada movimiento");
+  if(/MACRAME|HILO/.test(n))l.push("Tejido en hilo, ligero y cómodo para todo el día");
+  if(/NEOPRENO/.test(n))l.push("Neopreno flexible que se ajusta cómodo a la muñeca");
+  if(/MEDALLA|SAN BENITO|SAN MIGUEL|SAN JOSE|VIRGEN|ARCANGEL/.test(n))l.push("Con medalla religiosa, ideal para regalar con significado");
+  if(/CAM[AÁ]NDULA/.test(n))l.push("Camándula con cuentas, para llevar con fe y estilo");
+  if(/MURANO/.test(n))l.push("Cuentas tipo murano con brillo y color");
+  if(/PAVONADO/.test(n))l.push("Acabado pavonado, oscuro y elegante");
+  if(/BOLA DE FUEGO/.test(n))l.push("Cuentas bola de fuego, un diseño que llama la atención");
+  if(/PLACA/.test(n))l.push("Placa de estilo limpio que va con cualquier look");
+  if(/DENARIO/.test(n))l.push("Denario clásico, un diseño que nunca pasa de moda");
+  if(/COLOMBIA|NACIONAL/.test(n))l.push("Para presumir los colores de tu país");
+  if(/DOLLAR|NIKE|REAL MADRID/.test(n))l.push("Un detalle con carácter para quien lo lleva");
+  if(/TIGRE|AGUILA|PISTOLA|ANCLA|CASCO|CORONA/.test(n))l.push("Diseño con personalidad, pensado para destacar");
+  l.push(p[0]=="Anillos"?"Consulta la talla disponible al hacer tu pedido":p[0]=="Cadenas"?"Consulta el largo disponible al hacer tu pedido":"Consulta la medida disponible al hacer tu pedido");
+  l.push("Listo para regalar");
+  return l.slice(0,5);
+}
+var TAG={Anillos:"Un detalle que se nota en cada mano.",Cadenas:"Combina con todo, de día y de noche.",Pulseras:"Un clásico que va con cualquier look.","Camándulas":"Fe y estilo en una sola pieza."};
+var cuerpo=document.getElementById("modal");
+function openItem(p,nm){
+  document.getElementById("mimg").src=B+p[3]+"&width=1000";
+  document.getElementById("mimg").alt=nm;
+  document.getElementById("mname").textContent=nm;
+  document.getElementById("mtag").textContent=TAG[p[0]];
+  document.getElementById("mprice").innerHTML=(p[4]?"<small>desde</small>":"")+cop(p[2]);
+  document.getElementById("mhint").textContent=p[5]?"Agotado por ahora. Consulta cuándo vuelve a estar disponible.":p[4]?"El precio puede variar según la opción que elijas.":"Precio por unidad.";
+  var ul=document.getElementById("mlist");ul.innerHTML="";
+  info(p).forEach(function(t){var li=document.createElement("li");li.textContent=t;ul.appendChild(li);});
+  var a=document.getElementById("mcta");
+  if(WA){a.style.display="";a.href="https://wa.me/"+WA+"?text="+encodeURIComponent("Hola, quiero pedir: "+nm+" ("+cop(p[2])+")");}else{a.style.display="none";}
+  cuerpo.classList.add("open");document.getElementById("close").focus();
+}
+function closeItem(){cuerpo.classList.remove("open");}
+document.getElementById("close").onclick=closeItem;
+cuerpo.onclick=function(e){if(e.target===cuerpo)closeItem();};
+document.addEventListener("keydown",function(e){if(e.key=="Escape")closeItem();});
+render();
+</script>
+</body>
+</html>
